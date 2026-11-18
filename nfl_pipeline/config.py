@@ -1,0 +1,40 @@
+from pathlib import Path
+
+# ------------------------------------------------------------
+# Chemins du projet
+# ------------------------------------------------------------
+
+# Racine du projet, calculée à partir de l'emplacement de ce fichier :
+# config.py est dans nfl_pipeline/, donc la racine est le dossier parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Dossiers de données
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+SILVER_DIR = DATA_DIR / "silver"
+GOLD_DIR = DATA_DIR / "gold"
+
+# Fichiers
+RAW_SCORES_FILE = RAW_DIR / "2010-2026_scores.csv"
+RAW_TEAMS_FILE = RAW_DIR / "nflverse_teams.csv"
+SILVER_FILE = SILVER_DIR / "nfl_matches_final.csv"
+TEAM_STATS_FILE = GOLD_DIR / "team_stats.csv"
+DIM_TEAM_FILE = GOLD_DIR / "dim_team.csv"
+
+# ------------------------------------------------------------
+# Règles métier
+# ------------------------------------------------------------
+
+# Harmonisation des codes d'équipe (code source -> code franchise actuel)
+TEAM_MAPPING = {
+    # Changements de convention de la source
+    "AZ": "ARI",   # Arizona Cardinals : AZ utilisé uniquement en 2026
+    "JAC": "JAX",  # Jacksonville Jaguars : JAC jusqu'en 2019, JAX ensuite
+    # Déménagements de franchise
+    "STL": "LAR",  # Rams : St. Louis -> Los Angeles (2016)
+    "SD": "LAC",   # Chargers : San Diego -> Los Angeles (2017)
+    "OAK": "LV",   # Raiders : Oakland -> Las Vegas (2020)
+}
+
+# Nombre de franchises NFL
+NB_TEAMS = 32

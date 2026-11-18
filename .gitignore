@@ -1,2 +1,6 @@
 notes.txt
 .ipynb_checkpoints/
+.venv
+data/silver/
+data/gold/
+__pycache__/
