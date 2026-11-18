@@ -38,3 +38,35 @@ TEAM_MAPPING = {
 
 # Nombre de franchises NFL
 NB_TEAMS = 32
+
+# ------------------------------------------------------------
+# Source nflverse : calendrier et scores
+# ------------------------------------------------------------
+
+# Fichier raw du calendrier (tous les matchs, joués et à venir)
+RAW_SCHEDULES_FILE = RAW_DIR / "nflverse_schedules.csv"
+
+# Colonnes indispensables dans le fichier téléchargé
+RAW_SCHEDULES_COLUMNS = [
+    "game_id",
+    "season",
+    "game_type",
+    "week",
+    "gameday",
+    "away_team",
+    "away_score",
+    "home_team",
+    "home_score",
+]
+
+# ------------------------------------------------------------
+# Archivage du raw
+# ------------------------------------------------------------
+
+ARCHIVE_DIR = RAW_DIR / "archive"
+ARCHIVE_PREFIX = "nflverse_schedules_"
+
+# Rétention : supprimer les archives de plus de 30 jours...
+ARCHIVE_RETENTION_DAYS = 30
+# ...sauf les 3 plus récentes, toujours conservées
+ARCHIVE_MIN_KEEP = 3

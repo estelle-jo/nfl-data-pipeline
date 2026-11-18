@@ -3,4 +3,5 @@ notes.txt
 .venv
 data/silver/
 data/gold/
+data/raw/archive/
 __pycache__/
