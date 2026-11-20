@@ -14,3 +14,6 @@ data/gold/
 
 # Archives locales du raw
 data/raw/archive/
+
+# Airflow
+logs/
