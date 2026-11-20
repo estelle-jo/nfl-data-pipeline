@@ -1,7 +1,16 @@
+# Notes personnelles
 notes.txt
+
+# Jupyter
 .ipynb_checkpoints/
+
+# Python
 .venv
+__pycache__/
+
+# Données régénérées par le pipeline
 data/silver/
 data/gold/
+
+# Archives locales du raw
 data/raw/archive/
-__pycache__/

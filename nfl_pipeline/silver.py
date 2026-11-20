@@ -7,8 +7,8 @@ from nfl_pipeline import config
 # Lecture
 # ------------------------------------------------------------
 
-def load_raw_scores(path):
-    """Charge le fichier raw des scores."""
+def load_raw_schedules(path):
+    """Charge le calendrier raw (nflverse)."""
     return pd.read_csv(path)
 
 
@@ -16,22 +16,44 @@ def load_raw_scores(path):
 # Transformations
 # ------------------------------------------------------------
 
-def filter_final_games(data):
-    """Garde uniquement les matchs terminés (GameStatus = FINAL)."""
-    silver_data = data.loc[
-        data["GameStatus"] == "FINAL",
+def select_and_rename_columns(data):
+    """Garde les colonnes utiles et les renomme au format du projet (PascalCase)."""
+    silver_data = data[
         [
-            "Season",
-            "Week",
-            "GameSlot",
-            "GameDate",
-            "AwayTeam",
-            "AwayScore",
-            "HomeTeam",
-            "HomeScore",
-        ],
-    ].copy()
+            "game_id",
+            "season",
+            "game_type",
+            "week",
+            "gameday",
+            "away_team",
+            "away_score",
+            "home_team",
+            "home_score",
+        ]
+    ].rename(
+        columns={
+            "game_id": "GameId",        # identifiant unique du match
+            "season": "Season",
+            "game_type": "GameType",    # REG (saison régulière), WC, DIV, CON, SB (playoffs)
+            "week": "Week",             # numéro de semaine (entier)
+            "gameday": "GameDate",      # date du match (AAAA-MM-JJ)
+            "away_team": "AwayTeam",
+            "away_score": "AwayScore",
+            "home_team": "HomeTeam",
+            "home_score": "HomeScore",
+        }
+    )
     return silver_data
+
+
+def filter_seasons(data):
+    """Garde les saisons à partir de FIRST_SEASON."""
+    return data[data["Season"] >= config.FIRST_SEASON].copy()
+
+
+def filter_played_games(data):
+    """Garde uniquement les matchs joués (les deux scores sont renseignés)."""
+    return data[data["AwayScore"].notna() & data["HomeScore"].notna()].copy()
 
 
 def harmonize_team_codes(data):
@@ -42,9 +64,8 @@ def harmonize_team_codes(data):
 
 
 def convert_scores_to_int(data):
-    """Convertit les scores en entiers (plus de NaN après le filtre FINAL)."""
-    data = data.astype({"AwayScore": "int64", "HomeScore": "int64"})
-    return data
+    """Convertit les scores en entiers (plus de valeurs vides après le filtre)."""
+    return data.astype({"AwayScore": "int64", "HomeScore": "int64"})
 
 
 # ------------------------------------------------------------
@@ -58,17 +79,20 @@ def check_silver(data):
     if data.isna().sum().sum() > 0:
         raise ValueError("Silver : valeurs manquantes détectées")
 
-    # Contrôle 2 : aucun ancien code d'équipe ne doit subsister
+    # Contrôle 2 : chaque match n'apparaît qu'une fois
+    if not data["GameId"].is_unique:
+        raise ValueError("Silver : GameId en double")
+
+    # Contrôle 3 : aucun ancien code d'équipe ne doit subsister
     anciens_codes = list(config.TEAM_MAPPING.keys())
     if data[["AwayTeam", "HomeTeam"]].isin(anciens_codes).any().any():
         raise ValueError("Silver : d'anciens codes d'équipe subsistent")
 
-    # Contrôle 3 : 32 équipes par saison (hors Pro Bowl, codé TBD)
+    # Contrôle 4 : 32 équipes par saison
     equipes = pd.concat([
         data[["Season", "AwayTeam"]].rename(columns={"AwayTeam": "Team"}),
         data[["Season", "HomeTeam"]].rename(columns={"HomeTeam": "Team"}),
     ])
-    equipes = equipes[equipes["Team"] != "TBD"]
     equipes_par_saison = equipes.groupby("Season")["Team"].nunique()
     saisons_incorrectes = equipes_par_saison[equipes_par_saison != config.NB_TEAMS]
 
@@ -97,9 +121,11 @@ def save_silver(data, path):
 def run_silver():
     """Enchaîne toutes les étapes du silver."""
     print("Silver : chargement du raw")
-    data = load_raw_scores(config.RAW_SCORES_FILE)
+    data = load_raw_schedules(config.RAW_SCHEDULES_FILE)
 
-    silver_data = filter_final_games(data)
+    silver_data = select_and_rename_columns(data)
+    silver_data = filter_seasons(silver_data)
+    silver_data = filter_played_games(silver_data)
     silver_data = harmonize_team_codes(silver_data)
     silver_data = convert_scores_to_int(silver_data)
 

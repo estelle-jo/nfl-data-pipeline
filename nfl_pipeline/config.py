@@ -15,7 +15,7 @@ SILVER_DIR = DATA_DIR / "silver"
 GOLD_DIR = DATA_DIR / "gold"
 
 # Fichiers
-RAW_SCORES_FILE = RAW_DIR / "2010-2026_scores.csv"
+#RAW_SCORES_FILE = RAW_DIR / "2010-2026_scores.csv"
 RAW_TEAMS_FILE = RAW_DIR / "nflverse_teams.csv"
 SILVER_FILE = SILVER_DIR / "nfl_matches_final.csv"
 TEAM_STATS_FILE = GOLD_DIR / "team_stats.csv"
@@ -27,9 +27,10 @@ DIM_TEAM_FILE = GOLD_DIR / "dim_team.csv"
 
 # Harmonisation des codes d'équipe (code source -> code franchise actuel)
 TEAM_MAPPING = {
-    # Changements de convention de la source
-    "AZ": "ARI",   # Arizona Cardinals : AZ utilisé uniquement en 2026
-    "JAC": "JAX",  # Jacksonville Jaguars : JAC jusqu'en 2019, JAX ensuite
+    # Changements de convention entre sources
+    "AZ": "ARI",   # Arizona Cardinals (ancienne source)
+    "JAC": "JAX",  # Jacksonville Jaguars (ancienne source)
+    "LA": "LAR",   # Los Angeles Rams : code utilisé par nflverse
     # Déménagements de franchise
     "STL": "LAR",  # Rams : St. Louis -> Los Angeles (2016)
     "SD": "LAC",   # Chargers : San Diego -> Los Angeles (2017)
@@ -38,6 +39,9 @@ TEAM_MAPPING = {
 
 # Nombre de franchises NFL
 NB_TEAMS = 32
+
+# Première saison analysée (nflverse remonte à 1999)
+FIRST_SEASON = 2010
 
 # ------------------------------------------------------------
 # Source nflverse : calendrier et scores
