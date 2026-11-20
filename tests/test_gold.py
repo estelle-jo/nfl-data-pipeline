@@ -11,7 +11,8 @@ def creer_matchs_exemple():
     """
     data = pd.DataFrame({
         "Season": [2025, 2025, 2025, 2025],
-        "Week": ["WEEK 1", "WEEK 2", "PRESEASON WEEK 1", "WILD CARD WEEKEND"],
+        "GameType": ["REG", "REG", "WC", "DIV"],
+        "Week": [1, 2, 19, 20],
         "AwayTeam": ["NE", "KC", "NE", "KC"],
         "AwayScore": [20, 17, 10, 30],
         "HomeTeam": ["KC", "NE", "KC", "NE"],
@@ -20,11 +21,10 @@ def creer_matchs_exemple():
     return data
 
 
-def test_filter_regular_season_exclut_preseason_et_playoffs():
+def test_filter_regular_season_exclut_les_playoffs():
     resultat = gold.filter_regular_season(creer_matchs_exemple())
 
-    # Seules les semaines qui COMMENCENT par "WEEK" restent
-    assert list(resultat["Week"]) == ["WEEK 1", "WEEK 2"]
+    assert list(resultat["GameType"]) == ["REG", "REG"]
 
 
 def test_build_team_games_cree_deux_lignes_par_match():

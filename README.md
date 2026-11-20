@@ -1,6 +1,6 @@
 # NFL Data Pipeline
 
-Pipeline de données sur les matchs de saison régulière de la NFL (2010-2026) : nettoyage, modélisation et agrégation des statistiques par équipe, avec un dashboard Power BI.
+Pipeline de données sur les matchs de saison régulière de la NFL (2010-2026) : extraction automatique, nettoyage, modélisation et agrégation des statistiques par équipe, avec un dashboard Power BI.
 
 ## Architecture
 
@@ -8,8 +8,8 @@ Le pipeline suit une architecture en couches (raw → silver → gold) :
 
 | Couche | Contenu | Fichier |
 |---|---|---|
-| **raw** | Données sources, sans modification | `2010-2026_scores.csv`, `nflverse_teams.csv` |
-| **silver** | Matchs terminés, codes d'équipe harmonisés, scores en entiers | `nfl_matches_final.csv` |
+| **raw** | Données sources téléchargées depuis nflverse, sans modification (matchs joués et à venir, depuis 1999) | `nflverse_schedules.csv`, `nflverse_teams.csv` |
+| **silver** | Matchs joués depuis 2010 (saison régulière et playoffs), colonnes renommées, codes d'équipe harmonisés, scores en entiers | `nfl_matches_final.csv` |
 | **gold** | Statistiques par équipe et par saison, dimension équipe | `team_stats.csv`, `dim_team.csv` |
 
 Le gold suit un **schéma en étoile** :
@@ -23,6 +23,7 @@ nfl-data-pipeline/
 ├── data/               # raw (versionné), silver et gold (générés par le pipeline)
 ├── nfl_pipeline/       # code du pipeline
 │   ├── config.py       # chemins et règles métier
+│   ├── extract.py      # nflverse -> raw (calendrier et scores)
 │   ├── silver.py       # raw -> silver
 │   ├── gold.py         # silver -> gold (team_stats)
 │   ├── dim_team.py     # nflverse -> gold (dim_team)
@@ -34,7 +35,7 @@ nfl-data-pipeline/
 
 ## Installation
 
-Prérequis : Python 3.10 ou plus récent.
+Prérequis : Python 3.10 ou plus récent, et une connexion internet (téléchargement des données nflverse).
 
 ```
 git clone https://github.com/christal04/nfl-data-pipeline.git
@@ -55,7 +56,7 @@ python -m nfl_pipeline.pipeline
 
 Chaque étape peut aussi être lancée seule, par exemple `python -m nfl_pipeline.silver`.
 
-Le pipeline contrôle la qualité des données à chaque étape (32 équipes par saison, victoires = défaites, somme des différences de points nulle par saison…) et s'arrête en cas d'anomalie.
+Le pipeline contrôle la qualité des données à chaque étape (32 équipes par saison, identifiant de match unique, victoires = défaites, somme des différences de points nulle par saison…) et s'arrête en cas d'anomalie.
 
 Lancer les tests :
 
@@ -63,32 +64,46 @@ Lancer les tests :
 python -m pytest -v
 ```
 
+## Mise à jour des données
+
+À chaque exécution, le calendrier complet est retéléchargé depuis nflverse et toutes les couches sont recalculées (chargement complet). Les matchs ajoutés, reportés ou les scores corrigés sont donc pris en compte automatiquement.
+
+Avant de remplacer le raw existant :
+- **contrôle de non-perte** : chaque match déjà joué doit toujours être présent dans la nouvelle version, sinon le pipeline s'arrête et l'ancien fichier est conservé ; les scores modifiés sont signalés ;
+- **archivage** : l'ancien raw est sauvegardé au format Parquet dans `data/raw/archive/` (uniquement si le contenu a changé) ;
+- **rétention** : les archives de plus de 30 jours sont supprimées, en conservant toujours les 3 plus récentes.
+
 ## Dashboard
 
 Le fichier `dashboard/dashboard_NFL.pbix` s'ouvre avec Power BI Desktop (Windows). Il lit les fichiers de `data/gold/` : lancer le pipeline avant de l'ouvrir. Au premier lancement, mettre à jour le chemin des sources (**Accueil → Transformer les données → Paramètres de la source de données**).
 
 ## Décisions métier
 
-- **Saison régulière uniquement** : présaison, playoffs et Pro Bowl exclus, pour des statistiques comparables entre équipes.
-- **Franchises unifiées sous leur code actuel** : STL → LAR, SD → LAC, OAK → LV. Correction de conventions de la source : AZ → ARI, JAC → JAX.
+- **Saison régulière uniquement** : playoffs exclus des statistiques, pour des résultats comparables entre équipes.
+- **Matchs joués uniquement** : les matchs à venir sont conservés dans le raw mais exclus du silver.
+- **Saisons à partir de 2010** : entre 1999 et 2001, la NFL ne comptait que 31 équipes (arrivée des Houston Texans en 2002).
+- **Franchises unifiées sous leur code actuel** : STL → LAR, SD → LAC, OAK → LV. Harmonisation des conventions entre sources : LA → LAR, AZ → ARI, JAC → JAX.
 - **Matchs nuls** : comptés à part (colonne `Ties`), 14 sur la période.
 
 ## Particularités des données
 
 - 16 matchs par équipe jusqu'en 2020, 17 depuis 2021.
 - **2022** : BUF et CIN n'ont joué que 16 matchs. Leur rencontre de la semaine 17 n'a jamais été jouée (match annulé par la NFL après l'arrêt cardiaque de Damar Hamlin).
-- **2026** : saison en cours, données arrêtées à la semaine 6.
+- **2017** : le match MIA–TB, reporté à cause de l'ouragan Irma, apparaît en semaine 11, à sa date réelle.
+- **2026** : saison en cours, statistiques partielles mises à jour à chaque exécution du pipeline.
+
+## Historique de la source
+
+La première version utilisait un [dataset Kaggle](https://www.kaggle.com/datasets/keonim/nfl-game-scores-dataset-2017-2023/data). La source a été remplacée par nflverse, plus à jour et sans clé d'API. La migration a été validée dans `exploration/verification_migration.ipynb` : les statistiques des saisons 2010 à 2025 sont strictement identiques entre les deux sources.
 
 ## Sources
 
-- Scores : dataset Kaggle [kaggle](https://www.kaggle.com/datasets/keonim/nfl-game-scores-dataset-2017-2023/data)
-- Équipes : [nflverse](https://github.com/nflverse), via la bibliothèque `nflreadpy`
+- Calendrier, scores et équipes : [nflverse](https://github.com/nflverse), via la bibliothèque `nflreadpy`
 
 Les logos sont des marques déposées de la NFL et de ses franchises, utilisés ici à titre illustratif.
 
 ## Évolutions prévues
 
-- Récupération automatique des données
 - Orchestration avec Airflow (Docker)
 - CI/CD avec GitHub Actions
 - Assistant conversationnel pour interroger les statistiques

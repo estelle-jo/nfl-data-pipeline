@@ -18,11 +18,8 @@ def load_silver(path):
 # ------------------------------------------------------------
 
 def filter_regular_season(data):
-    """Garde uniquement la saison régulière (WEEK 1 à WEEK 18).
-
-    startswith évite de garder "PRESEASON WEEK x" et "WILD CARD WEEKEND".
-    """
-    regular_season = data[data["Week"].str.startswith("WEEK")].copy()
+    """Garde uniquement la saison régulière (GameType = REG)."""
+    regular_season = data[data["GameType"] == "REG"].copy()
     return regular_season
 
 
