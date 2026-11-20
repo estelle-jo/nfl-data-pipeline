@@ -1,0 +1,33 @@
+services:
+  airflow:
+    # Image construite à partir du Dockerfile du projet (Airflow + tes bibliothèques)
+    build: .
+
+    # Prépare la base, puis lance tous les composants d'Airflow dans ce conteneur
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        exec airflow standalone
+
+    # Interface web accessible sur http://localhost:8080
+    ports:
+      - "8080:8080"
+
+    environment:
+      # Pas de DAG d'exemple
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Les nouveaux DAG sont actifs dès leur apparition
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      # Pas de connexion : usage local uniquement
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      # Permet au DAG d'importer le package nfl_pipeline
+      PYTHONPATH: /opt/airflow
+
+    # Dossiers partagés entre ton PC et le conteneur
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./nfl_pipeline:/opt/airflow/nfl_pipeline
+      - ./data:/opt/airflow/data
