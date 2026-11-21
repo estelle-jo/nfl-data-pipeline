@@ -1,22 +1,24 @@
 # NFL Data Pipeline
 
+[![CI](https://github.com/christal04/nfl-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/christal04/nfl-data-pipeline/actions/workflows/ci.yml)
+
 Pipeline de données sur les matchs de saison régulière de la NFL (2010-2026) : extraction automatique, nettoyage, modélisation et agrégation des statistiques par équipe, orchestration avec Airflow, et dashboard Power BI.
 
 ## Architecture
 
 Le pipeline suit une architecture en couches (raw → silver → gold) :
 
-| Couche | Contenu | Fichier |
+| Couche | Contenu | Fichiers |
 |---|---|---|
-| **raw** | Données sources téléchargées depuis nflverse, sans modification (matchs joués et à venir, depuis 1999) | `nflverse_schedules.csv`, `nflverse_teams.csv` |
-| **silver** | Matchs joués depuis 2010 (saison régulière et playoffs), colonnes renommées, codes d'équipe harmonisés, scores en entiers | `nfl_matches_final.csv` |
-| **gold** | Statistiques par équipe et par saison, dimension équipe | `team_stats.csv`, `dim_team.csv` |
+| raw | Données sources nflverse, sans modification (matchs joués et à venir, depuis 1999) | `nflverse_schedules.csv`, `nflverse_teams.csv` |
+| silver | Matchs joués depuis 2010 (saison régulière et playoffs), colonnes renommées, codes d'équipe harmonisés | `nfl_matches_final.csv` |
+| gold | Statistiques par équipe et par saison, dimension équipe | `team_stats.csv`, `dim_team.csv` |
 
-Le gold suit un **schéma en étoile** :
-- `team_stats` (table de faits) : une ligne par équipe et par saison (victoires, défaites, nuls, points marqués et encaissés, différence de points)
+Le gold suit un schéma en étoile :
+- `team_stats` (faits) : une ligne par équipe et par saison (victoires, défaites, nuls, points marqués et encaissés, différence de points)
 - `dim_team` (dimension) : une ligne par franchise (nom, localisation, conférence, division, couleurs, logo)
 
-Le pipeline est orchestré par **Airflow**, sous la forme d'un DAG de quatre tâches :
+Le pipeline est orchestré par Airflow, avec un DAG de quatre tâches :
 
 ```
 extract  →  silver  →  gold  →  dim_team
@@ -26,26 +28,29 @@ extract  →  silver  →  gold  →  dim_team
 
 ```
 nfl-data-pipeline/
-├── data/                   # raw (versionné), silver et gold (générés par le pipeline)
+├── .github/workflows/      # CI (GitHub Actions)
+├── data/                   # raw (versionné), silver et gold (générés)
 ├── nfl_pipeline/           # code du pipeline
 │   ├── config.py           # chemins et règles métier
-│   ├── extract.py          # nflverse -> raw (calendrier et scores)
+│   ├── extract.py          # nflverse -> raw
 │   ├── silver.py           # raw -> silver
 │   ├── gold.py             # silver -> gold (team_stats)
 │   ├── dim_team.py         # nflverse -> gold (dim_team)
-│   └── pipeline.py         # lance toutes les étapes (sans Airflow)
-├── dags/
-│   └── nfl_pipeline_dag.py # DAG Airflow
-├── tests/                  # tests unitaires (pytest)
+│   └── pipeline.py         # lancement sans Airflow
+├── dags/                   # DAG Airflow
+├── tests/                  # tests unitaires
 ├── dashboard/              # dashboard Power BI
-├── exploration/            # notebooks de la première version (exploration)
+├── exploration/            # notebooks de la première version
 ├── Dockerfile              # image Airflow + bibliothèques du projet
-└── docker-compose.yaml     # lancement d'Airflow
+├── docker-compose.yaml     # lancement d'Airflow
+├── requirements.txt        # bibliothèques du pipeline
+├── requirements-dev.txt    # outils de développement (pytest, ruff)
+└── pytest.ini              # configuration de pytest
 ```
 
 ## Installation
 
-Prérequis : Python 3.10 ou plus récent, et une connexion internet (téléchargement des données nflverse). Pour l'orchestration : [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+Prérequis : Python 3.10 ou plus récent, une connexion internet, et [Docker Desktop](https://www.docker.com/products/docker-desktop/) pour l'orchestration.
 
 ```
 git clone https://github.com/christal04/nfl-data-pipeline.git
@@ -53,14 +58,12 @@ cd nfl-data-pipeline
 python -m venv .venv
 .venv\Scripts\Activate.ps1        # Windows
 # source .venv/bin/activate       # macOS / Linux
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 ```
 
 ## Utilisation
 
 ### Lancement manuel
-
-Lancer le pipeline complet (depuis la racine du projet) :
 
 ```
 python -m nfl_pipeline.pipeline
@@ -68,86 +71,81 @@ python -m nfl_pipeline.pipeline
 
 Chaque étape peut aussi être lancée seule, par exemple `python -m nfl_pipeline.silver`.
 
-Le pipeline contrôle la qualité des données à chaque étape (32 équipes par saison, identifiant de match unique, victoires = défaites, somme des différences de points nulle par saison…) et s'arrête en cas d'anomalie.
+Chaque étape contrôle la qualité des données (32 équipes par saison, identifiant de match unique, victoires = défaites, somme des différences de points nulle par saison…) et arrête le pipeline en cas d'anomalie.
 
-### Tests
+### Tests et qualité du code
 
 ```
 python -m pytest -v
+ruff check nfl_pipeline tests dags --select E4,E7,E9,F
 ```
+
+Ces deux vérifications sont lancées par GitHub Actions à chaque push sur `main` et à chaque Pull Request.
 
 ## Orchestration avec Airflow
 
-Airflow lance le pipeline automatiquement **chaque mardi à 10 h (UTC)**, après les derniers matchs de la semaine.
-
-### Démarrer Airflow
-
-Docker Desktop doit être lancé.
+Le DAG `nfl_pipeline` tourne chaque mardi à 10 h (UTC), après les derniers matchs de la semaine.
 
 ```
 docker compose up -d --build
 ```
 
-L'interface est accessible sur **http://localhost:8080**. Le DAG `nfl_pipeline` peut aussi être lancé manuellement avec le bouton **Trigger**.
-
-### Commandes utiles
+Interface : http://localhost:8080. Le DAG peut aussi être lancé manuellement avec **Trigger**.
 
 | Action | Commande |
 |---|---|
-| Arrêter Airflow (en gardant l'historique) | `docker compose stop` |
-| Relancer Airflow | `docker compose start` |
-| Consulter les logs | `docker compose logs -f airflow` |
-| Reconstruire après une modification de `requirements.txt` | `docker compose up -d --build` |
-| Tout supprimer (historique des exécutions perdu, données conservées) | `docker compose down` |
+| Arrêter (historique conservé) | `docker compose stop` |
+| Relancer | `docker compose start` |
+| Logs | `docker compose logs -f airflow` |
+| Reconstruire après modification de `requirements.txt` | `docker compose up -d --build` |
+| Tout supprimer (historique perdu, données conservées) | `docker compose down` |
 
-### Choix de configuration
-
-- **Mode standalone** : tous les composants d'Airflow (scheduler, interface web, lecture des DAG) tournent dans un seul conteneur, avec une base SQLite. Configuration légère, adaptée à un usage local. Pour un environnement de production, on utiliserait plusieurs services séparés et une base PostgreSQL.
-- **Image personnalisée** : le `Dockerfile` part de l'image officielle `apache/airflow:3.4.0` et y installe les bibliothèques du projet (`requirements.txt`).
-- **Volumes** : le code (`nfl_pipeline/`, `dags/`) et les données (`data/`) sont partagés entre la machine et le conteneur. Les fichiers produits par Airflow sont donc directement lisibles par Power BI, et les modifications du code sont prises en compte sans reconstruire l'image.
-- **Nouvelles tentatives** : chaque tâche est relancée jusqu'à 2 fois, à 5 minutes d'intervalle, en cas d'échec (coupure réseau passagère, par exemple). Les tâches sont **idempotentes** (chargement complet, fichiers écrasés) : une nouvelle tentative ne crée jamais de doublons.
-- **Dépendances** : si une tâche échoue, les suivantes ne sont pas lancées. Un contrôle qualité en échec empêche donc de produire un gold à partir de données incorrectes.
-- **Connexion désactivée** : l'interface est accessible sans identifiant, ce qui n'est acceptable que pour un usage local.
+Choix de configuration :
+- Airflow 3.4 en mode standalone : un seul conteneur, base SQLite. Suffisant pour un usage local ; en production, on séparerait les services et on utiliserait PostgreSQL.
+- Le code et les données sont montés en volumes : Airflow écrit directement dans `data/`, que lit Power BI.
+- Chaque tâche est relancée jusqu'à 2 fois en cas d'échec. Les tâches sont idempotentes (chargement complet), donc une nouvelle tentative ne crée pas de doublons.
+- Si une tâche échoue, les suivantes ne sont pas lancées.
+- L'interface est accessible sans identifiant : à réserver à un usage local.
 
 ## Mise à jour des données
 
-À chaque exécution, le calendrier complet est retéléchargé depuis nflverse et toutes les couches sont recalculées (chargement complet). Les matchs ajoutés, reportés ou les scores corrigés sont donc pris en compte automatiquement.
+À chaque exécution, le calendrier complet est retéléchargé et toutes les couches sont recalculées. Les matchs ajoutés ou reportés et les scores corrigés sont donc pris en compte automatiquement.
 
 Avant de remplacer le raw existant :
-- **contrôle de non-perte** : chaque match déjà joué doit toujours être présent dans la nouvelle version, sinon le pipeline s'arrête et l'ancien fichier est conservé ; les scores modifiés sont signalés ;
-- **archivage** : l'ancien raw est sauvegardé au format Parquet dans `data/raw/archive/` (uniquement si le contenu a changé) ;
-- **rétention** : les archives de plus de 30 jours sont supprimées, en conservant toujours les 3 plus récentes.
+- chaque match déjà joué doit être présent dans la nouvelle version, sinon le pipeline s'arrête et l'ancien fichier est conservé ;
+- les scores modifiés sont signalés ;
+- l'ancien raw est archivé en Parquet dans `data/raw/archive/`, uniquement si le contenu a changé ;
+- les archives de plus de 30 jours sont supprimées, en gardant toujours les 3 plus récentes.
 
 ## Dashboard
 
-Le fichier `dashboard/dashboard_NFL.pbix` s'ouvre avec Power BI Desktop (Windows). Il lit les fichiers de `data/gold/` : lancer le pipeline (manuellement ou avec Airflow) avant de l'ouvrir, puis cliquer sur **Actualiser**. Au premier lancement, mettre à jour le chemin des sources (**Accueil → Transformer les données → Paramètres de la source de données**).
+`dashboard/dashboard_NFL.pbix` s'ouvre avec Power BI Desktop (Windows) et lit les fichiers de `data/gold/`. Lancer le pipeline, puis cliquer sur **Actualiser**. Au premier lancement, mettre à jour le chemin des sources (Accueil → Transformer les données → Paramètres de la source de données).
 
 ## Décisions métier
 
-- **Saison régulière uniquement** : playoffs exclus des statistiques, pour des résultats comparables entre équipes.
-- **Matchs joués uniquement** : les matchs à venir sont conservés dans le raw mais exclus du silver.
-- **Saisons à partir de 2010** : entre 1999 et 2001, la NFL ne comptait que 31 équipes (arrivée des Houston Texans en 2002).
-- **Franchises unifiées sous leur code actuel** : STL → LAR, SD → LAC, OAK → LV. Harmonisation des conventions entre sources : LA → LAR, AZ → ARI, JAC → JAX.
-- **Matchs nuls** : comptés à part (colonne `Ties`), 14 sur la période.
+- Saison régulière uniquement : les playoffs sont exclus pour comparer les équipes sur le même nombre de matchs.
+- Matchs joués uniquement : les matchs à venir restent dans le raw mais sont exclus du silver.
+- Saisons à partir de 2010 : avant 2002, la NFL ne comptait que 31 équipes.
+- Franchises regroupées sous leur code actuel : STL → LAR, SD → LAC, OAK → LV. Harmonisation entre sources : LA → LAR, AZ → ARI, JAC → JAX.
+- Matchs nuls comptés à part (colonne `Ties`) : 14 sur la période.
 
 ## Particularités des données
 
 - 16 matchs par équipe jusqu'en 2020, 17 depuis 2021.
-- **2022** : BUF et CIN n'ont joué que 16 matchs. Leur rencontre de la semaine 17 n'a jamais été jouée (match annulé par la NFL après l'arrêt cardiaque de Damar Hamlin).
-- **2017** : le match MIA–TB, reporté à cause de l'ouragan Irma, apparaît en semaine 11, à sa date réelle.
-- **2026** : saison en cours, statistiques partielles mises à jour à chaque exécution du pipeline.
+- 2022 : BUF et CIN n'ont joué que 16 matchs. Leur match de la semaine 17 a été annulé après l'arrêt cardiaque de Damar Hamlin.
+- 2017 : le match MIA–TB, reporté à cause de l'ouragan Irma, apparaît en semaine 11.
+- 2026 : saison en cours, statistiques partielles.
 
 ## Historique de la source
 
-La première version utilisait un [dataset Kaggle](https://www.kaggle.com/datasets/keonim/nfl-game-scores-dataset-2017-2023/data). La source a été remplacée par nflverse, plus à jour et sans clé d'API. La migration a été validée dans `exploration/verification_migration.ipynb` : les statistiques des saisons 2010 à 2025 sont strictement identiques entre les deux sources.
+La première version utilisait un [dataset Kaggle](https://www.kaggle.com/datasets/keonim/nfl-game-scores-dataset-2017-2023/data), remplacé par nflverse (plus à jour, sans clé d'API). Les statistiques 2010-2025 sont identiques entre les deux sources (`exploration/verification_migration.ipynb`).
 
 ## Sources
 
-- Calendrier, scores et équipes : [nflverse](https://github.com/nflverse), via la bibliothèque `nflreadpy`
+- Calendrier, scores et équipes : [nflverse](https://github.com/nflverse), via `nflreadpy`
 
-Les logos sont des marques déposées de la NFL et de ses franchises, utilisés ici à titre illustratif.
+Les logos sont des marques déposées de la NFL et de ses franchises, utilisés à titre illustratif.
 
 ## Évolutions prévues
 
-- CI/CD avec GitHub Actions
 - Assistant conversationnel pour interroger les statistiques
