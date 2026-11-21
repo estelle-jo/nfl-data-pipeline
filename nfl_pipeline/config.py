@@ -4,8 +4,7 @@ from pathlib import Path
 # Chemins du projet
 # ------------------------------------------------------------
 
-# Racine du projet, calculée à partir de l'emplacement de ce fichier :
-# config.py est dans nfl_pipeline/, donc la racine est le dossier parent
+# Racine du projet, calculée à partir de l'emplacement de ce fichier
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # Dossiers de données

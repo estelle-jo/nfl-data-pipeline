@@ -12,7 +12,6 @@ from nfl_pipeline import config
 
 def download_schedules():
     """Télécharge le calendrier complet depuis nflverse (matchs joués et à venir)."""
-    # nflreadpy renvoie un DataFrame polars : .to_pandas() le convertit (nécessite pyarrow)
     return nfl.load_schedules().to_pandas()
 
 
@@ -66,7 +65,7 @@ def check_no_data_loss(old_data, new_data):
             f"Extract : le nombre de matchs joués a diminué ({len(old_played)} -> {len(new_played)})"
         )
 
-    # Information : scores modifiés (corrections possibles par la NFL, on ne bloque pas)
+    # Information : scores modifiés (corrections possibles par la NFL)
     comparaison = old_played[["game_id", "away_score", "home_score"]].merge(
         new_played[["game_id", "away_score", "home_score"]],
         on="game_id",
@@ -89,7 +88,6 @@ def check_no_data_loss(old_data, new_data):
 def has_changed(new_data, path):
     """Indique si le nouveau calendrier est différent du raw actuel."""
     ancien_contenu = path.read_text(encoding="utf-8")
-    # lineterminator="\n" : évite une fausse différence due aux fins de ligne de Windows
     nouveau_contenu = new_data.to_csv(index=False, lineterminator="\n")
     return ancien_contenu != nouveau_contenu
 

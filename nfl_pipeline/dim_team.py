@@ -10,7 +10,6 @@ from nfl_pipeline import config
 
 def extract_teams(path):
     """Télécharge la table des équipes depuis nflverse et la sauvegarde dans raw."""
-    # nflreadpy renvoie un DataFrame polars : .to_pandas() le convertit (nécessite pyarrow)
     teams_raw = nfl.load_teams().to_pandas()
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -149,7 +148,7 @@ def run_dim_team():
     extract_teams(config.RAW_TEAMS_FILE)
     teams_raw = load_raw_teams(config.RAW_TEAMS_FILE)
 
-    # Codes présents dans team_stats (le gold doit avoir été produit avant)
+    # Codes présents dans team_stats
     team_stats = pd.read_csv(config.TEAM_STATS_FILE)
     codes_team_stats = team_stats["Team"].unique()
 
