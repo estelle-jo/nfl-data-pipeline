@@ -26,7 +26,7 @@ with DAG(
     tags=["nfl"],
 ) as dag:
 
-    # Une tâche par étape : chacune appelle une de tes fonctions
+    # Une tâche par étape : chacune appelle une fonctions
     extract = PythonOperator(task_id="extract", python_callable=run_extract)
     silver = PythonOperator(task_id="silver", python_callable=run_silver)
     gold = PythonOperator(task_id="gold", python_callable=run_gold)

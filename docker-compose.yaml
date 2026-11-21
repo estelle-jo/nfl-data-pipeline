@@ -1,6 +1,5 @@
 services:
   airflow:
-    # Image construite à partir du Dockerfile du projet (Airflow + tes bibliothèques)
     build: .
 
     # Prépare la base, puis lance tous les composants d'Airflow dans ce conteneur
@@ -25,7 +24,7 @@ services:
       # Permet au DAG d'importer le package nfl_pipeline
       PYTHONPATH: /opt/airflow
 
-    # Dossiers partagés entre ton PC et le conteneur
+    # Dossiers partagés entre PC et conteneur
     volumes:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
