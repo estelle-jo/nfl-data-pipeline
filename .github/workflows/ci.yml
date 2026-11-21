@@ -1,0 +1,38 @@
+# Nom du workflow, affiché dans l'onglet Actions de GitHub
+name: CI
+
+# Déclencheurs : quand lancer le workflow
+on:
+  push:
+    branches: [main]          # à chaque push sur main
+  pull_request:
+    branches: [main]          # à chaque Pull Request vers main
+
+jobs:
+  qualite:
+    name: Lint et tests
+    runs-on: ubuntu-latest    # machine Linux fournie par GitHub
+
+    steps:
+      # 1. Récupérer le code du repo sur la machine
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # 2. Installer Python
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip          # garde les bibliothèques en cache pour accélérer les exécutions suivantes
+
+      # 3. Installer les bibliothèques
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      # 4. Vérifier le code avec Ruff
+      - name: Lint (Ruff)
+        run: ruff check nfl_pipeline tests dags --select E4,E7,E9,F
+
+      # 5. Lancer les tests
+      - name: Tests (pytest)
+        run: python -m pytest -v
