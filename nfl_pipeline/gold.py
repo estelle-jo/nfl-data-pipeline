@@ -23,6 +23,12 @@ def filter_regular_season(data):
     return regular_season
 
 
+def filter_played_games(data):
+    played = data[data["IsPlayed"]].copy()
+    # À la relecture du CSV, les scores vides repassent en float : on revient aux entiers
+    played = played.astype({"AwayScore": "int64", "HomeScore": "int64"})
+    return played
+
 def build_team_games(data):
     """Passe d'une ligne par match à une ligne par équipe et par match.
 
@@ -139,6 +145,7 @@ def run_gold():
     data = load_silver(config.SILVER_FILE)
 
     regular_season = filter_regular_season(data)
+    regular_season = filter_played_games(regular_season)
     team_games = build_team_games(regular_season)
     team_games = add_result(team_games)
     team_stats = aggregate_team_stats(team_games)
@@ -150,6 +157,43 @@ def run_gold():
     return team_stats
 
 
+def build_games(data):
+    games = data[
+        ["GameId", "Season", "GameType", "Week", "GameDate", "GameTime",
+         "AwayTeam", "AwayScore", "HomeTeam", "HomeScore", "Stadium", "IsPlayed"]
+    ]
+    games = games.sort_values(["GameDate", "GameTime", "GameId"]).reset_index(drop=True)
+    return games
+
+
+def check_games(games):
+    if not games["GameId"].is_unique:
+        raise ValueError("Games : GameId en double")
+
+    joues = games[games["IsPlayed"]]
+    if joues[["AwayScore", "HomeScore"]].isna().any().any():
+        raise ValueError("Games : un match joué n'a pas de score")
+
+    a_venir = games[~games["IsPlayed"]]
+    if a_venir[["AwayScore", "HomeScore"]].notna().any().any():
+        raise ValueError("Games : un match à venir a un score")
+
+    print("Games : contrôles OK")
+
+
+def run_games():
+    print("Games : chargement du silver")
+    data = load_silver(config.SILVER_FILE)
+
+    games = build_games(data)
+
+    check_games(games)
+    save_gold(games, config.GAMES_FILE)
+
+    print(f"Games : {len(games)} matchs enregistrés dans {config.GAMES_FILE}")
+    return games
+
 # Ce bloc ne s'exécute que si on lance ce fichier directement
 if __name__ == "__main__":
     run_gold()
+    run_games()

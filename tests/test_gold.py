@@ -17,6 +17,7 @@ def creer_matchs_exemple():
         "AwayScore": [20, 17, 10, 30],
         "HomeTeam": ["KC", "NE", "KC", "NE"],
         "HomeScore": [13, 17, 3, 7],
+        "IsPlayed": [True, True, True, True],
     })
     return data
 
@@ -90,3 +91,39 @@ def test_check_gold_refuse_un_nombre_de_lignes_incorrect():
 
     with pytest.raises(ValueError):
         gold.check_gold(team_stats)
+
+def creer_calendrier_exemple():
+    """Deux matchs joués et un match à venir, dans le désordre."""
+    data = pd.DataFrame({
+        "GameId": ["2026_10_NE_KC", "2026_11_KC_BUF", "2026_09_BUF_NE"],
+        "Season": [2026, 2026, 2026],
+        "GameType": ["REG", "REG", "REG"],
+        "Week": [10, 11, 9],
+        "GameDate": ["2026-11-15", "2026-11-29", "2026-11-08"],
+        "GameTime": ["13:00", "16:25", "20:20"],
+        "AwayTeam": ["NE", "KC", "BUF"],
+        "AwayScore": [21.0, None, 30.0],
+        "HomeTeam": ["KC", "BUF", "NE"],
+        "HomeScore": [24.0, None, 10.0],
+        "Stadium": ["A", "B", "C"],
+        "IsPlayed": [True, False, True],
+    })
+    return data
+
+
+def test_filter_played_games_exclut_les_matchs_a_venir():
+    resultat = gold.filter_played_games(creer_calendrier_exemple())
+    assert len(resultat) == 2
+    assert resultat["AwayScore"].dtype == "int64"
+
+
+def test_build_games_trie_par_date():
+    resultat = gold.build_games(creer_calendrier_exemple())
+    assert list(resultat["GameId"]) == ["2026_09_BUF_NE", "2026_10_NE_KC", "2026_11_KC_BUF"]
+
+
+def test_check_games_refuse_un_match_joue_sans_score():
+    games = gold.build_games(creer_calendrier_exemple())
+    games.loc[0, "HomeScore"] = None
+    with pytest.raises(ValueError, match="pas de score"):
+        gold.check_games(games)
