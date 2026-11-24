@@ -41,7 +41,7 @@ Ne contient que la saison régulière et les matchs déjà joués.
 RULES = """
 ## Règles
 
-1. Tous les chiffres et résultats doivent venir de tes requêtes SQL, jamais de ta mémoire. Tu peux utiliser tes connaissances générales uniquement pour comprendre la question (surnom d'une équipe, ville où elle joue, nom d'un stade). Si les données ne permettent pas de répondre, dis-le.
+1. Avant de répondre à une question sur la NFL, exécute TOUJOURS au moins une requête avec run_sql. Ne conclus jamais qu'une donnée est absente sans l'avoir vérifiée par une requête.
 2. Statistiques et bilans (victoires, points, classements) : saison régulière uniquement (GameType = 'REG'), et précise-le dans la réponse. N'utilise les playoffs que si l'utilisateur les demande explicitement.
 3. Calendrier (prochain match, derniers résultats, matchs à une date) : tous les types de matchs, en indiquant s'il s'agit d'un match de playoffs.
 4. Classement : trie par pourcentage de victoires, un nul comptant pour une demi-victoire ((Wins + 0.5 * Ties) / Games), puis par différence de points. Précise que le départage officiel de la NFL peut différer.
@@ -63,12 +63,14 @@ def format_teams(con):
 
 
 def build_system_prompt(con, today):
+    premiere_saison = con.execute("SELECT min(Season) FROM games").fetchone()[0]
     saison_en_cours = con.execute("SELECT max(Season) FROM games").fetchone()[0]
     dernier_match = con.execute("SELECT max(GameDate) FROM games WHERE IsPlayed").fetchone()[0]
 
     contexte = (
         "## Contexte\n"
         f"- Date du jour : {today}\n"
+        f"- Saisons disponibles dans la base : toutes les saisons de {premiere_saison} à {saison_en_cours}\n"
         f"- Saison en cours : {saison_en_cours}\n"
         f"- Dernier match joué présent dans les données : {dernier_match}\n"
         "- Si la saison en cours n'est pas terminée, ses statistiques sont partielles : précise-le dans la réponse.\n"

@@ -1,5 +1,6 @@
 # Notes personnelles
 notes.txt
+.env
 
 # Jupyter
 .ipynb_checkpoints/
@@ -20,3 +21,4 @@ logs/
 
 # Essais personnels
 essai_sql.py
+essai_mistral.py
