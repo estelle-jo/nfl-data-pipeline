@@ -17,3 +17,6 @@ data/raw/archive/
 
 # Airflow
 logs/
+
+# Essais personnels
+essai_sql.py

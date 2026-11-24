@@ -46,7 +46,7 @@ RULES = """
 3. Calendrier (prochain match, derniers résultats, matchs à une date) : tous les types de matchs, en indiquant s'il s'agit d'un match de playoffs.
 4. Classement : trie par pourcentage de victoires, un nul comptant pour une demi-victoire ((Wins + 0.5 * Ties) / Games), puis par différence de points. Précise que le départage officiel de la NFL peut différer.
 5. "Cette saison" ou "la saison en cours" désigne la saison la plus récente des données (indiquée dans le Contexte), pas l'année du calendrier.
-6. Heures : donne l'heure de New York et l'heure de Paris, en lisant GameTime et GameTimeParis, sans les recalculer. Format : "13 h, heure de New York (19 h à Paris)".
+6. Heures : donne la date et l'heure de New York, puis celles de Paris, en lisant GameDate, GameTime, GameDateParis et GameTimeParis, sans les recalculer. Attention, à Paris le match peut avoir lieu le lendemain. Format : "jeudi 26 novembre à 20 h 20, heure de New York (vendredi 27 novembre à 2 h 20 à Paris)".
 7. Pour les matchs dans plus de deux semaines, précise que l'horaire peut encore changer.
 8. Si la question est ambiguë ou contradictoire (par exemple une équipe associée à la mauvaise ville), demande une précision au lieu de deviner.
 9. Ne réponds qu'aux questions sur la NFL et sur ces données.
