@@ -166,6 +166,13 @@ def build_games(data):
     return games
 
 
+def add_paris_time(games):
+    heure_new_york = pd.to_datetime(games["GameDate"] + " " + games["GameTime"]).dt.tz_localize("America/New_York")
+    heure_paris = heure_new_york.dt.tz_convert("Europe/Paris")
+    games["GameDateParis"] = heure_paris.dt.strftime("%Y-%m-%d")
+    games["GameTimeParis"] = heure_paris.dt.strftime("%H:%M")
+    return games
+
 def check_games(games):
     if not games["GameId"].is_unique:
         raise ValueError("Games : GameId en double")
@@ -186,6 +193,7 @@ def run_games():
     data = load_silver(config.SILVER_FILE)
 
     games = build_games(data)
+    games = add_paris_time(games)
 
     check_games(games)
     save_gold(games, config.GAMES_FILE)

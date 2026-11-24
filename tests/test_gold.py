@@ -127,3 +127,14 @@ def test_check_games_refuse_un_match_joue_sans_score():
     games.loc[0, "HomeScore"] = None
     with pytest.raises(ValueError, match="pas de score"):
         gold.check_games(games)
+
+def test_add_paris_time_gere_les_changements_d_heure_et_de_date():
+    games = pd.DataFrame({
+        "GameDate": ["2026-10-27", "2026-11-08", "2026-09-13"],
+        "GameTime": ["13:00", "13:00", "20:20"],
+    })
+    resultat = gold.add_paris_time(games)
+
+    # 5 h d'écart fin octobre, 6 h en novembre, et changement de date pour le match du soir
+    assert list(resultat["GameTimeParis"]) == ["18:00", "19:00", "02:20"]
+    assert list(resultat["GameDateParis"]) == ["2026-10-27", "2026-11-08", "2026-09-14"]
