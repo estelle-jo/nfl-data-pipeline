@@ -1,10 +1,10 @@
-# NFL Data Pipeline
+# 🏈 NFL Data Pipeline
 
 [![CI](https://github.com/christal04/nfl-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/christal04/nfl-data-pipeline/actions/workflows/ci.yml)
 
 Pipeline de données sur les matchs de la NFL (2010-2026) : extraction automatique, nettoyage, modélisation et agrégation des statistiques par équipe, orchestration avec Airflow, dashboard Power BI, et assistant conversationnel qui répond aux questions en interrogeant les données (text-to-SQL).
 
-## Architecture
+## 🏗️ Architecture
 
 Le pipeline suit une architecture en couches (raw → silver → gold) :
 
@@ -29,7 +29,7 @@ extract ──► silver ──► ┤
                        └──► games
 ```
 
-## Structure du projet
+## 📁 Structure du projet
 
 ```
 nfl-data-pipeline/
@@ -64,7 +64,7 @@ nfl-data-pipeline/
 └── pytest.ini              # configuration de pytest
 ```
 
-## Installation
+## ⚙️ Installation
 
 Prérequis : Python 3.10 ou plus récent, une connexion internet, et [Docker Desktop](https://www.docker.com/products/docker-desktop/) pour l'orchestration.
 
@@ -79,9 +79,9 @@ pip install -r requirements.txt -r requirements-dev.txt
 
 Pour l'assistant, copier `.env.example` en `.env` et y renseigner une clé d'API (Gemini : [Google AI Studio](https://aistudio.google.com)). Le fichier `.env` n'est jamais versionné.
 
-## Utilisation
+## 🚀 Utilisation
 
-### Pipeline
+### 🔄 Pipeline
 
 ```
 python -m nfl_pipeline.pipeline
@@ -91,14 +91,14 @@ Chaque étape peut aussi être lancée seule, par exemple `python -m nfl_pipelin
 
 Chaque étape contrôle la qualité des données (32 équipes par saison, identifiant de match unique, victoires = défaites, somme des différences de points nulle par saison, cohérence entre scores et `IsPlayed`…) et arrête le pipeline en cas d'anomalie.
 
-### Assistant
+### 💬 Assistant
 
 ```
 python -m streamlit run nfl_bot/app.py    # interface web : http://localhost:8501
 python -m nfl_bot.cli                     # interface terminal
 ```
 
-### Tests et qualité du code
+### ✅ Tests et qualité du code
 
 ```
 python -m pytest -v
@@ -107,7 +107,7 @@ ruff check nfl_pipeline nfl_bot tests dags --select E4,E7,E9,F
 
 Ces deux vérifications sont lancées par GitHub Actions à chaque push sur `main` et à chaque Pull Request. Les tests de l'assistant utilisent un faux LLM : ils vérifient la logique du code (outil obligatoire au premier appel, nouvelles tentatives, modèle de secours…) sans appeler d'API.
 
-## Docker : Airflow et assistant
+## 🐳 Docker : Airflow et assistant
 
 ```
 docker compose up -d --build
@@ -129,7 +129,7 @@ Les deux services partagent le dossier `data/` : Airflow y écrit le gold, l'ass
 | Reconstruire après modification de `requirements.txt` | `docker compose up -d --build` |
 | Tout supprimer (historique Airflow perdu, données conservées) | `docker compose down` |
 
-### Orchestration avec Airflow
+### 🗓️ Orchestration avec Airflow
 
 Le DAG `nfl_pipeline` tourne chaque mardi à 10 h (UTC), après les derniers matchs de la semaine. Il peut aussi être lancé manuellement avec **Trigger**.
 
@@ -140,7 +140,7 @@ Choix de configuration :
 - Si une tâche échoue, les tâches qui en dépendent ne sont pas lancées. `gold` et `games` sont indépendantes et s'exécutent en parallèle.
 - L'interface est accessible sans identifiant : à réserver à un usage local.
 
-## Mise à jour des données
+## 🔁 Mise à jour des données
 
 À chaque exécution, le calendrier complet est retéléchargé et toutes les couches sont recalculées. Les matchs ajoutés ou reportés et les scores corrigés sont donc pris en compte automatiquement.
 
@@ -150,15 +150,15 @@ Avant de remplacer le raw existant :
 - l'ancien raw est archivé en Parquet dans `data/raw/archive/`, uniquement si le contenu a changé ;
 - les archives de plus de 30 jours sont supprimées, en gardant toujours les 3 plus récentes.
 
-## Dashboard
+## 📊 Dashboard
 
 `dashboard/dashboard_NFL.pbix` s'ouvre avec Power BI Desktop (Windows) et lit les fichiers de `data/gold/`. À chaque ouverture, cliquer sur **Actualiser** pour charger les dernières données. Au premier lancement, mettre à jour le chemin des sources (Accueil → Transformer les données → Paramètres de la source de données).
 
 Un bouton du rapport ouvre l'assistant (http://localhost:8501) : le service `bot` doit être démarré.
 
-## Assistant conversationnel
+## 🤖 Assistant conversationnel
 
-### Fonctionnement
+### 🧠 Fonctionnement
 
 L'assistant répond en français à des questions comme « Quel est le prochain match des Chiefs ? » ou « Quel est le bilan des Packers contre les Bears depuis 2010 ? ». Il fonctionne en text-to-SQL :
 
@@ -174,14 +174,14 @@ Choix de conception :
 - Au premier appel, le LLM est obligé d'interroger la base ; au dernier appel autorisé, il est obligé de répondre avec les résultats obtenus.
 - Les questions de culture générale sur la NFL (règles, format des playoffs) reçoivent une réponse signalée comme « non issue des données ». Les chiffres et résultats viennent toujours des requêtes.
 
-### Sécurité
+### 🔒 Sécurité
 
 - Base DuckDB en mémoire : les fichiers du gold ne peuvent pas être modifiés.
 - Une fois les tables chargées, DuckDB n'a plus accès au disque, et sa configuration est verrouillée.
 - `run_sql` n'accepte qu'une requête de lecture (`SELECT` ou `WITH`) à la fois, refuse les mots-clés d'écriture et limite le résultat à 50 lignes.
 - La clé d'API est lue dans `.env`, jamais versionné.
 
-### Fournisseur et modèle
+### 🔌 Fournisseur et modèle
 
 Le fournisseur se configure dans `.env` (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`), via le format d'API compatible OpenAI : changer de fournisseur ne demande pas de modifier le code.
 
@@ -195,9 +195,9 @@ Comparaison des deux modèles retenus (évaluation sur 10 questions, offre gratu
 | Temps médian | 5,6 s | 11,7 s |
 | Requêtes gratuites (RPD / RPM) | 500 / j (15 / min) | 500 / j (15 / min) |
 
-`gemini-3.5-flash-lite` est le modèle principal : plus rapide, plus régulier, avec un quota bien plus élevé. Son seul échec venait d'une boucle de requêtes, corrigée depuis. `gemini-3.1-flash-lite` sert de modèle de secours : si le principal reste indisponible malgré les nouvelles tentatives (erreurs 429, 503, délai dépassé), la question lui est reposée.
+`gemini-3.5-flash-lite` est le modèle principal : deux fois plus rapide, avec des temps de réponse réguliers. Son seul échec venait d'une boucle de requêtes, corrigée depuis. `gemini-3.1-flash-lite` sert de modèle de secours : si le principal reste indisponible malgré les nouvelles tentatives (erreurs 429, 503, délai dépassé), la question lui est reposée. Comme chaque modèle dispose de son propre quota, le secours prend aussi le relais quand le quota du principal est épuisé.
 
-### Évaluation
+### 🧪 Évaluation
 
 `python -m nfl_bot.evaluation` pose 12 questions de référence (classements, bilans, confrontations, Super Bowl, matchs à Londres, question ambiguë, question hors sujet, question de culture générale) et produit un rapport horodaté dans `evaluation/`. Chaque réponse est vérifiée par mots-clés attendus et interdits, et le temps de réponse est mesuré (LLM, SQL, pauses). Un autre modèle peut être évalué en passant son nom : `python -m nfl_bot.evaluation gemini-3.1-flash-lite`.
 
@@ -205,7 +205,7 @@ Dernier résultat (`gemini-3.5-flash-lite`) : 12 réponses justes sur 12, temps 
 
 L'évaluation a guidé les améliorations successives du prompt et du code : réponse de mémoire sans consulter la base, nom de stade deviné, playoffs additionnés à la saison régulière, réponse à une question hors sujet, boucle de requêtes sans fin, prochain match calculé sur des données en retard.
 
-### Limites
+### ⚠️ Limites
 
 - **Fiabilité** : un LLM peut écrire une requête fausse mais plausible, ou mal interpréter une question. Les requêtes sont affichées pour permettre la vérification, mais aucune garantie n'est possible.
 - **Variabilité** : même avec une température à 0, deux exécutions de la même question ne donnent pas toujours le même résultat. Une évaluation sur 12 questions reste une indication.
@@ -216,7 +216,7 @@ L'évaluation a guidé les améliorations successives du prompt et du code : ré
 - **Classement** : le départage officiel de la NFL n'est pas reproduit.
 - **Usage local** : l'interface Streamlit n'a pas d'authentification.
 
-## Décisions métier
+## 📋 Décisions métier
 
 - Statistiques sur la saison régulière : les playoffs sont exclus de `team_stats` pour comparer les équipes sur le même nombre de matchs.
 - Statistiques sur les matchs joués : les matchs à venir sont conservés dans `games` (pour le calendrier de l'assistant), mais exclus de `team_stats`.
@@ -225,7 +225,7 @@ L'évaluation a guidé les améliorations successives du prompt et du code : ré
 - Matchs nuls comptés à part (colonne `Ties`) : 14 sur la période.
 - Heures des matchs converties de New York vers Paris dans le pipeline : l'écart varie entre 5 et 6 heures selon les changements d'heure, et la date peut changer.
 
-## Particularités des données
+## 🔍 Particularités des données
 
 - 16 matchs par équipe jusqu'en 2020, 17 depuis 2021.
 - 2022 : BUF et CIN n'ont joué que 16 matchs. Leur match de la semaine 17 a été annulé après l'arrêt cardiaque de Damar Hamlin.
@@ -234,17 +234,17 @@ L'évaluation a guidé les améliorations successives du prompt et du code : ré
 - Matchs sur terrain neutre (Londres, Munich, Mexico, Super Bowl…) : l'équipe désignée à domicile ne joue pas dans sa ville.
 - Un même stade peut apparaître sous plusieurs noms (Tottenham Stadium et Tottenham Hotspur Stadium, Azteca Stadium et Estadio Banorte…).
 
-## Historique de la source
+## 📜 Historique de la source
 
 La première version utilisait un [dataset Kaggle](https://www.kaggle.com/datasets/keonim/nfl-game-scores-dataset-2017-2023/data), remplacé par nflverse (plus à jour, sans clé d'API). Les statistiques 2010-2025 sont identiques entre les deux sources (`exploration/verification_migration.ipynb`).
 
-## Sources
+## 📚 Sources
 
 - Calendrier, scores et équipes : [nflverse](https://github.com/nflverse), via `nflreadpy`
 
 Les logos sont des marques déposées de la NFL et de ses franchises, utilisés à titre illustratif.
 
-## Évolutions possibles
+## 🔮 Évolutions possibles
 
 Assistant :
 - Enrichir l'évaluation (plus de questions, plusieurs exécutions par modèle) et ajouter un « LLM juge » pour vérifier les réponses au-delà des mots-clés.
