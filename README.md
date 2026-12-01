@@ -211,6 +211,7 @@ L'évaluation a guidé les améliorations successives du prompt et du code : ré
 - **Fraîcheur des données** : le gold est mis à jour une fois par semaine. L'assistant charge les données au début d'une conversation (bouton « Nouvelle conversation » pour recharger).
 - **Classement** : le départage officiel de la NFL n'est pas reproduit.
 - **Usage local** : l'interface Streamlit n'a pas d'authentification.
+- **Calculs de dates** : le jour de la semaine n'est pas stocké dans les données ; le LLM le déduit de la date et peut se tromper.
 
 ## 📋 Décisions métier
 
