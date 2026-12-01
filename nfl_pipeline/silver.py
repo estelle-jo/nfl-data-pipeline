@@ -30,7 +30,8 @@ def select_and_rename_columns(data):
             "away_score",
             "home_team",
             "home_score",
-            "stadium"
+            "stadium",
+            "location"
         ]
     ].rename(
         columns={
@@ -45,6 +46,7 @@ def select_and_rename_columns(data):
             "home_team": "HomeTeam",
             "home_score": "HomeScore",
             "stadium": "Stadium",
+            "location": "Site"
         }
     )
     return silver_data
@@ -58,6 +60,12 @@ def filter_seasons(data):
 def add_is_played(data):
     data["IsPlayed"] = data["AwayScore"].notna() & data["HomeScore"].notna()
     return data
+
+
+def add_is_neutral_site(data):
+    # nflverse indique "Neutral" pour les matchs joués hors du stade de l'équipe à domicile (Londres, Super Bowl...)
+    data["IsNeutralSite"] = data["Site"] == "Neutral"
+    return data.drop(columns=["Site"])
 
 
 def harmonize_team_codes(data):
@@ -132,6 +140,7 @@ def run_silver():
     silver_data = select_and_rename_columns(data)
     silver_data = filter_seasons(silver_data)
     silver_data = add_is_played(silver_data)
+    silver_data = add_is_neutral_site(silver_data)
     silver_data = harmonize_team_codes(silver_data)
     silver_data = convert_scores_to_int(silver_data)
 

@@ -5,9 +5,9 @@ from nfl_pipeline import gold
 
 
 def creer_matchs_exemple():
-    """Petit jeu de données inventé : 2 matchs de saison régulière, 1 de présaison, 1 de playoffs.
+    """Petit jeu de données inventé : 2 matchs de saison régulière et 2 de playoffs.
 
-    Le match de WEEK 2 est un nul (17-17).
+    Le match de la semaine 2 est un nul (17-17).
     """
     data = pd.DataFrame({
         "Season": [2025, 2025, 2025, 2025],
@@ -106,6 +106,7 @@ def creer_calendrier_exemple():
         "HomeTeam": ["KC", "BUF", "NE"],
         "HomeScore": [24.0, None, 10.0],
         "Stadium": ["A", "B", "C"],
+        "IsNeutralSite": [False, False, True],
         "IsPlayed": [True, False, True],
     })
     return data

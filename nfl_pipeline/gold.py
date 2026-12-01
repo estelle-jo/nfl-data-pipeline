@@ -9,7 +9,7 @@ from nfl_pipeline import config
 # ------------------------------------------------------------
 
 def load_silver(path):
-    """Charge le fichier silver des matchs terminés."""
+    """Charge le fichier silver des matchs (joués et à venir)."""
     return pd.read_csv(path)
 
 
@@ -160,7 +160,7 @@ def run_gold():
 def build_games(data):
     games = data[
         ["GameId", "Season", "GameType", "Week", "GameDate", "GameTime",
-         "AwayTeam", "AwayScore", "HomeTeam", "HomeScore", "Stadium", "IsPlayed"]
+         "AwayTeam", "AwayScore", "HomeTeam", "HomeScore", "Stadium", "IsNeutralSite", "IsPlayed"]
     ]
     games = games.sort_values(["GameDate", "GameTime", "GameId"]).reset_index(drop=True)
     return games

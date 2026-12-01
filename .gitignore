@@ -22,3 +22,4 @@ logs/
 # Essais personnels
 essai_sql.py
 essai_mistral.py
+essai_llm.py

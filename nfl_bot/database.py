@@ -6,14 +6,14 @@ TEAM_GAMES_VIEW = """
 CREATE VIEW team_games AS
 SELECT
     GameId, Season, GameType, Week, GameDate, GameTime, GameDateParis, GameTimeParis,
-    Stadium, IsPlayed,
+    Stadium, IsNeutralSite, IsPlayed,
     AwayTeam AS Team, HomeTeam AS Opponent, 'Away' AS Location,
     AwayScore AS PointsFor, HomeScore AS PointsAgainst
 FROM games
 UNION ALL
 SELECT
     GameId, Season, GameType, Week, GameDate, GameTime, GameDateParis, GameTimeParis,
-    Stadium, IsPlayed,
+    Stadium, IsNeutralSite, IsPlayed,
     HomeTeam AS Team, AwayTeam AS Opponent, 'Home' AS Location,
     HomeScore AS PointsFor, AwayScore AS PointsAgainst
 FROM games

@@ -19,6 +19,7 @@ def creer_matchs_exemple():
         "home_team": ["BUF", "DEN", "LA", "SF"],
         "home_score": [24.0, 16.0, 10.0, None],
         "stadium": ["A", "B", "C", "D"],
+        "location": ["Home", "Neutral", "Home", "Home"],
         "referee": ["X", "Y", "Z", "W"],
     })
     return data
@@ -34,7 +35,7 @@ def test_select_and_rename_columns_garde_et_renomme():
     resultat = silver.select_and_rename_columns(creer_matchs_exemple())
     assert list(resultat.columns) == [
         "GameId", "Season", "GameType", "Week", "GameDate", "GameTime",
-        "AwayTeam", "AwayScore", "HomeTeam", "HomeScore", "Stadium",
+        "AwayTeam", "AwayScore", "HomeTeam", "HomeScore", "Stadium", "Site",
     ]
 
 
@@ -85,3 +86,10 @@ def test_check_silver_refuse_les_game_id_en_double():
     data = pd.concat([data, data.head(1)])
     with pytest.raises(ValueError, match="GameId"):
         silver.check_silver(data)
+
+
+def test_add_is_neutral_site_remplace_site_par_un_booleen():
+    data = silver.select_and_rename_columns(creer_matchs_exemple())
+    resultat = silver.add_is_neutral_site(data)
+    assert list(resultat["IsNeutralSite"]) == [False, True, False, False]
+    assert "Site" not in resultat.columns
