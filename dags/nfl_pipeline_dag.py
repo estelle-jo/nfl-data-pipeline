@@ -5,7 +5,7 @@ from airflow.providers.standard.operators.python import PythonOperator
 
 from nfl_pipeline.extract import run_extract
 from nfl_pipeline.silver import run_silver
-from nfl_pipeline.gold import run_gold
+from nfl_pipeline.gold import run_gold, run_games
 from nfl_pipeline.dim_team import run_dim_team
 
 
@@ -30,7 +30,9 @@ with DAG(
     extract = PythonOperator(task_id="extract", python_callable=run_extract)
     silver = PythonOperator(task_id="silver", python_callable=run_silver)
     gold = PythonOperator(task_id="gold", python_callable=run_gold)
+    games = PythonOperator(task_id="games", python_callable=run_games)
     dim_team = PythonOperator(task_id="dim_team", python_callable=run_dim_team)
 
-    # Dépendances : extract, puis silver, puis gold, puis dim_team
-    extract >> silver >> gold >> dim_team
+    # Dépendances : extract, puis silver, puis gold et games, puis dim_team après gold
+    extract >> silver >> [gold, games]
+    gold >> dim_team

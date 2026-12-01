@@ -9,7 +9,7 @@ from nfl_pipeline import config
 # ------------------------------------------------------------
 
 def load_silver(path):
-    """Charge le fichier silver des matchs terminés."""
+    """Charge le fichier silver des matchs (joués et à venir)."""
     return pd.read_csv(path)
 
 
@@ -22,6 +22,12 @@ def filter_regular_season(data):
     regular_season = data[data["GameType"] == "REG"].copy()
     return regular_season
 
+
+def filter_played_games(data):
+    played = data[data["IsPlayed"]].copy()
+    # À la relecture du CSV, les scores vides repassent en float : on revient aux entiers
+    played = played.astype({"AwayScore": "int64", "HomeScore": "int64"})
+    return played
 
 def build_team_games(data):
     """Passe d'une ligne par match à une ligne par équipe et par match.
@@ -139,6 +145,7 @@ def run_gold():
     data = load_silver(config.SILVER_FILE)
 
     regular_season = filter_regular_season(data)
+    regular_season = filter_played_games(regular_season)
     team_games = build_team_games(regular_season)
     team_games = add_result(team_games)
     team_stats = aggregate_team_stats(team_games)
@@ -150,6 +157,51 @@ def run_gold():
     return team_stats
 
 
+def build_games(data):
+    games = data[
+        ["GameId", "Season", "GameType", "Week", "GameDate", "GameTime",
+         "AwayTeam", "AwayScore", "HomeTeam", "HomeScore", "Stadium", "IsNeutralSite", "IsPlayed"]
+    ]
+    games = games.sort_values(["GameDate", "GameTime", "GameId"]).reset_index(drop=True)
+    return games
+
+
+def add_paris_time(games):
+    heure_new_york = pd.to_datetime(games["GameDate"] + " " + games["GameTime"]).dt.tz_localize("America/New_York")
+    heure_paris = heure_new_york.dt.tz_convert("Europe/Paris")
+    games["GameDateParis"] = heure_paris.dt.strftime("%Y-%m-%d")
+    games["GameTimeParis"] = heure_paris.dt.strftime("%H:%M")
+    return games
+
+def check_games(games):
+    if not games["GameId"].is_unique:
+        raise ValueError("Games : GameId en double")
+
+    joues = games[games["IsPlayed"]]
+    if joues[["AwayScore", "HomeScore"]].isna().any().any():
+        raise ValueError("Games : un match joué n'a pas de score")
+
+    a_venir = games[~games["IsPlayed"]]
+    if a_venir[["AwayScore", "HomeScore"]].notna().any().any():
+        raise ValueError("Games : un match à venir a un score")
+
+    print("Games : contrôles OK")
+
+
+def run_games():
+    print("Games : chargement du silver")
+    data = load_silver(config.SILVER_FILE)
+
+    games = build_games(data)
+    games = add_paris_time(games)
+
+    check_games(games)
+    save_gold(games, config.GAMES_FILE)
+
+    print(f"Games : {len(games)} matchs enregistrés dans {config.GAMES_FILE}")
+    return games
+
 # Ce bloc ne s'exécute que si on lance ce fichier directement
 if __name__ == "__main__":
     run_gold()
+    run_games()

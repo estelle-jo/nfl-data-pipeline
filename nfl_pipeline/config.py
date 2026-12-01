@@ -19,6 +19,7 @@ RAW_TEAMS_FILE = RAW_DIR / "nflverse_teams.csv"
 SILVER_FILE = SILVER_DIR / "nfl_matches_final.csv"
 TEAM_STATS_FILE = GOLD_DIR / "team_stats.csv"
 DIM_TEAM_FILE = GOLD_DIR / "dim_team.csv"
+GAMES_FILE = GOLD_DIR / "games.csv"
 
 # ------------------------------------------------------------
 # Règles métier

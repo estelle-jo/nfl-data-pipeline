@@ -25,10 +25,13 @@ def select_and_rename_columns(data):
             "game_type",
             "week",
             "gameday",
+            "gametime",
             "away_team",
             "away_score",
             "home_team",
             "home_score",
+            "stadium",
+            "location"
         ]
     ].rename(
         columns={
@@ -37,10 +40,13 @@ def select_and_rename_columns(data):
             "game_type": "GameType",    # REG (saison régulière), WC, DIV, CON, SB (playoffs)
             "week": "Week",             # numéro de semaine (entier)
             "gameday": "GameDate",      # date du match (AAAA-MM-JJ)
+            "gametime": "GameTime",     # heure de la côte Est des États-Unis
             "away_team": "AwayTeam",
             "away_score": "AwayScore",
             "home_team": "HomeTeam",
             "home_score": "HomeScore",
+            "stadium": "Stadium",
+            "location": "Site"
         }
     )
     return silver_data
@@ -51,9 +57,15 @@ def filter_seasons(data):
     return data[data["Season"] >= config.FIRST_SEASON].copy()
 
 
-def filter_played_games(data):
-    """Garde uniquement les matchs joués (les deux scores sont renseignés)."""
-    return data[data["AwayScore"].notna() & data["HomeScore"].notna()].copy()
+def add_is_played(data):
+    data["IsPlayed"] = data["AwayScore"].notna() & data["HomeScore"].notna()
+    return data
+
+
+def add_is_neutral_site(data):
+    # nflverse indique "Neutral" pour les matchs joués hors du stade de l'équipe à domicile (Londres, Super Bowl...)
+    data["IsNeutralSite"] = data["Site"] == "Neutral"
+    return data.drop(columns=["Site"])
 
 
 def harmonize_team_codes(data):
@@ -64,8 +76,8 @@ def harmonize_team_codes(data):
 
 
 def convert_scores_to_int(data):
-    """Convertit les scores en entiers (plus de valeurs vides après le filtre)."""
-    return data.astype({"AwayScore": "int64", "HomeScore": "int64"})
+    # Int64 (avec majuscule) accepte les valeurs vides des matchs à venir
+    return data.astype({"AwayScore": "Int64", "HomeScore": "Int64"})
 
 
 # ------------------------------------------------------------
@@ -75,8 +87,10 @@ def convert_scores_to_int(data):
 def check_silver(data):
     """Vérifie la qualité du silver. Arrête le pipeline si un contrôle échoue."""
 
+    colonnes_obligatoires = ["GameId", "Season", "GameType", "Week", "GameDate", "AwayTeam", "HomeTeam"]
+
     # Contrôle 1 : aucune valeur manquante
-    if data.isna().sum().sum() > 0:
+    if data[colonnes_obligatoires].isna().sum().sum() > 0:
         raise ValueError("Silver : valeurs manquantes détectées")
 
     # Contrôle 2 : chaque match n'apparaît qu'une fois
@@ -125,14 +139,19 @@ def run_silver():
 
     silver_data = select_and_rename_columns(data)
     silver_data = filter_seasons(silver_data)
-    silver_data = filter_played_games(silver_data)
+    silver_data = add_is_played(silver_data)
+    silver_data = add_is_neutral_site(silver_data)
     silver_data = harmonize_team_codes(silver_data)
     silver_data = convert_scores_to_int(silver_data)
 
     check_silver(silver_data)
     save_silver(silver_data, config.SILVER_FILE)
 
-    print(f"Silver : {len(silver_data)} matchs enregistrés dans {config.SILVER_FILE}")
+    nb_joues = silver_data["IsPlayed"].sum()
+    print(
+        f"Silver : {len(silver_data)} matchs ({nb_joues} joués, "
+        f"{len(silver_data) - nb_joues} à venir) enregistrés dans {config.SILVER_FILE}"
+    )
     return silver_data
 
 

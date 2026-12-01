@@ -5,9 +5,9 @@ from nfl_pipeline import gold
 
 
 def creer_matchs_exemple():
-    """Petit jeu de données inventé : 2 matchs de saison régulière, 1 de présaison, 1 de playoffs.
+    """Petit jeu de données inventé : 2 matchs de saison régulière et 2 de playoffs.
 
-    Le match de WEEK 2 est un nul (17-17).
+    Le match de la semaine 2 est un nul (17-17).
     """
     data = pd.DataFrame({
         "Season": [2025, 2025, 2025, 2025],
@@ -17,6 +17,7 @@ def creer_matchs_exemple():
         "AwayScore": [20, 17, 10, 30],
         "HomeTeam": ["KC", "NE", "KC", "NE"],
         "HomeScore": [13, 17, 3, 7],
+        "IsPlayed": [True, True, True, True],
     })
     return data
 
@@ -90,3 +91,51 @@ def test_check_gold_refuse_un_nombre_de_lignes_incorrect():
 
     with pytest.raises(ValueError):
         gold.check_gold(team_stats)
+
+def creer_calendrier_exemple():
+    """Deux matchs joués et un match à venir, dans le désordre."""
+    data = pd.DataFrame({
+        "GameId": ["2026_10_NE_KC", "2026_11_KC_BUF", "2026_09_BUF_NE"],
+        "Season": [2026, 2026, 2026],
+        "GameType": ["REG", "REG", "REG"],
+        "Week": [10, 11, 9],
+        "GameDate": ["2026-11-15", "2026-11-29", "2026-11-08"],
+        "GameTime": ["13:00", "16:25", "20:20"],
+        "AwayTeam": ["NE", "KC", "BUF"],
+        "AwayScore": [21.0, None, 30.0],
+        "HomeTeam": ["KC", "BUF", "NE"],
+        "HomeScore": [24.0, None, 10.0],
+        "Stadium": ["A", "B", "C"],
+        "IsNeutralSite": [False, False, True],
+        "IsPlayed": [True, False, True],
+    })
+    return data
+
+
+def test_filter_played_games_exclut_les_matchs_a_venir():
+    resultat = gold.filter_played_games(creer_calendrier_exemple())
+    assert len(resultat) == 2
+    assert resultat["AwayScore"].dtype == "int64"
+
+
+def test_build_games_trie_par_date():
+    resultat = gold.build_games(creer_calendrier_exemple())
+    assert list(resultat["GameId"]) == ["2026_09_BUF_NE", "2026_10_NE_KC", "2026_11_KC_BUF"]
+
+
+def test_check_games_refuse_un_match_joue_sans_score():
+    games = gold.build_games(creer_calendrier_exemple())
+    games.loc[0, "HomeScore"] = None
+    with pytest.raises(ValueError, match="pas de score"):
+        gold.check_games(games)
+
+def test_add_paris_time_gere_les_changements_d_heure_et_de_date():
+    games = pd.DataFrame({
+        "GameDate": ["2026-10-27", "2026-11-08", "2026-09-13"],
+        "GameTime": ["13:00", "13:00", "20:20"],
+    })
+    resultat = gold.add_paris_time(games)
+
+    # 5 h d'écart fin octobre, 6 h en novembre, et changement de date pour le match du soir
+    assert list(resultat["GameTimeParis"]) == ["18:00", "19:00", "02:20"]
+    assert list(resultat["GameDateParis"]) == ["2026-10-27", "2026-11-08", "2026-09-14"]

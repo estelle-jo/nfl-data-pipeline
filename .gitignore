@@ -1,5 +1,6 @@
 # Notes personnelles
 notes.txt
+.env
 
 # Jupyter
 .ipynb_checkpoints/
@@ -17,3 +18,8 @@ data/raw/archive/
 
 # Airflow
 logs/
+
+# Essais personnels
+essai_sql.py
+essai_mistral.py
+essai_llm.py

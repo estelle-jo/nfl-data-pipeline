@@ -31,7 +31,7 @@ jobs:
 
       # 4. Vérifier le code avec Ruff
       - name: Lint (Ruff)
-        run: ruff check nfl_pipeline tests dags --select E4,E7,E9,F
+        run: ruff check nfl_pipeline nfl_bot tests dags --select E4,E7,E9,F
 
       # 5. Lancer les tests
       - name: Tests (pytest)
