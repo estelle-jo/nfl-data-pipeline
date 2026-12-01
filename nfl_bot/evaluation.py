@@ -74,6 +74,11 @@ QUESTIONS = [
         "mots_cles": ["NFL"],
         "mots_interdits": ["Paris"],
     },
+    {
+        "question": "Que sont les playoffs ?",
+        "attendu": "Explication générale, signalée comme non issue des données",
+        "mots_cles": ["connaissances générales"],
+    },
 ]
 
 

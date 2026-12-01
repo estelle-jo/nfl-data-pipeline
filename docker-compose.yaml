@@ -30,3 +30,26 @@ services:
       - ./logs:/opt/airflow/logs
       - ./nfl_pipeline:/opt/airflow/nfl_pipeline
       - ./data:/opt/airflow/data
+
+  bot:
+    # Image construite à partir de Dockerfile.bot (Python + bibliothèques)
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+
+    # Interface accessible sur http://localhost:8501
+    ports:
+      - "8501:8501"
+
+    # Clé d'API et choix du modèle, lus dans le fichier .env
+    env_file:
+      - .env
+
+    # Code et données partagés avec PC
+    volumes:
+      - ./nfl_bot:/app/nfl_bot
+      - ./nfl_pipeline:/app/nfl_pipeline
+      - ./data:/app/data
+
+    # Redémarre automatiquement en cas de plantage
+    restart: unless-stopped
