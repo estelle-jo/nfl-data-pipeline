@@ -81,33 +81,7 @@ Pour l'assistant, copier `.env.example` en `.env` et y renseigner une clé d'API
 
 ## 🚀 Utilisation
 
-### 🔄 Pipeline
-
-```
-python -m nfl_pipeline.pipeline
-```
-
-Chaque étape peut aussi être lancée seule, par exemple `python -m nfl_pipeline.silver`.
-
-Chaque étape contrôle la qualité des données (32 équipes par saison, identifiant de match unique, victoires = défaites, somme des différences de points nulle par saison, cohérence entre scores et `IsPlayed`…) et arrête le pipeline en cas d'anomalie.
-
-### 💬 Assistant
-
-```
-python -m streamlit run nfl_bot/app.py    # interface web : http://localhost:8501
-python -m nfl_bot.cli                     # interface terminal
-```
-
-### ✅ Tests et qualité du code
-
-```
-python -m pytest -v
-ruff check nfl_pipeline nfl_bot tests dags --select E4,E7,E9,F
-```
-
-Ces deux vérifications sont lancées par GitHub Actions à chaque push sur `main` et à chaque Pull Request. Les tests de l'assistant utilisent un faux LLM : ils vérifient la logique du code (outil obligatoire au premier appel, nouvelles tentatives, modèle de secours…) sans appeler d'API.
-
-## 🐳 Docker : Airflow et assistant
+### 🐳 Avec Docker (recommandé)
 
 ```
 docker compose up -d --build
@@ -118,7 +92,7 @@ docker compose up -d --build
 | `airflow` | http://localhost:8080 | Orchestration du pipeline |
 | `bot` | http://localhost:8501 | Assistant (Streamlit) |
 
-Les deux services partagent le dossier `data/` : Airflow y écrit le gold, l'assistant et Power BI le lisent.
+Les deux services partagent le dossier `data/` : Airflow y écrit le gold, l'assistant et Power BI le lisent. Au premier démarrage, lancer le DAG `nfl_pipeline` avec **Trigger** pour produire les données.
 
 | Action | Commande |
 |---|---|
@@ -129,7 +103,28 @@ Les deux services partagent le dossier `data/` : Airflow y écrit le gold, l'ass
 | Reconstruire après modification de `requirements.txt` | `docker compose up -d --build` |
 | Tout supprimer (historique Airflow perdu, données conservées) | `docker compose down` |
 
-### 🗓️ Orchestration avec Airflow
+### 💻 Sans Docker (développement)
+
+Le pipeline et l'assistant peuvent aussi être lancés directement avec Python, par exemple pour tester une modification :
+
+```
+python -m nfl_pipeline.pipeline           # pipeline complet (ou une étape : python -m nfl_pipeline.silver)
+python -m streamlit run nfl_bot/app.py    # assistant, interface web : http://localhost:8501
+python -m nfl_bot.cli                     # assistant, interface terminal
+```
+
+Chaque étape du pipeline contrôle la qualité des données (32 équipes par saison, identifiant de match unique, victoires = défaites, somme des différences de points nulle par saison, cohérence entre scores et `IsPlayed`…) et l'arrête en cas d'anomalie.
+
+### ✅ Tests et qualité du code
+
+```
+python -m pytest -v
+ruff check nfl_pipeline nfl_bot tests dags --select E4,E7,E9,F
+```
+
+Ces deux vérifications sont lancées par GitHub Actions à chaque push sur `main` et à chaque Pull Request. Les tests de l'assistant utilisent un faux LLM : ils vérifient la logique du code (outil obligatoire au premier appel, nouvelles tentatives, modèle de secours…) sans appeler d'API.
+
+## 🗓️ Orchestration avec Airflow
 
 Le DAG `nfl_pipeline` tourne chaque mardi à 10 h (UTC), après les derniers matchs de la semaine. Il peut aussi être lancé manuellement avec **Trigger**.
 
@@ -187,28 +182,29 @@ Le fournisseur se configure dans `.env` (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_FALLB
 
 Le projet a d'abord été développé avec Mistral. Avec l'offre gratuite, les modèles adaptés étaient soit refusés, soit limités à une requête toutes les 33 secondes, ce qui est incompatible avec plusieurs appels par question. Il a été migré vers Gemini sans modifier les outils ni le prompt ; seule une particularité de Gemini a dû être prise en compte (les « thought signatures », à renvoyer telles quelles dans l'historique).
 
-Comparaison des deux modèles retenus (évaluation sur 10 questions, offre gratuite) :
+Comparaison des deux modèles retenus (évaluation sur les 13 mêmes questions, offre gratuite, résultats relus à la main) :
 
 | | gemini-3.5-flash-lite | gemini-3.1-flash-lite |
 |---|---|---|
-| Réponses justes | 9 / 10 | 10 / 10 |
-| Temps médian | 5,6 s | 11,7 s |
+| Réponses justes | 13 / 13 | 12 / 13 |
+| Temps médian | 4,8 s | 5,3 s |
+| Temps moyen | 5,6 s | 9,2 s |
 | Requêtes gratuites (RPD / RPM) | 500 / j (15 / min) | 500 / j (15 / min) |
 
-`gemini-3.5-flash-lite` est le modèle principal : deux fois plus rapide, avec des temps de réponse réguliers. Son seul échec venait d'une boucle de requêtes, corrigée depuis. `gemini-3.1-flash-lite` sert de modèle de secours : si le principal reste indisponible malgré les nouvelles tentatives (erreurs 429, 503, délai dépassé), la question lui est reposée. Comme chaque modèle dispose de son propre quota, le secours prend aussi le relais quand le quota du principal est épuisé.
+`gemini-3.5-flash-lite` est le modèle principal : deux fois plus rapide, avec des temps de réponse réguliers. `gemini-3.1-flash-lite` sert de modèle de secours : si le principal reste indisponible malgré les nouvelles tentatives (erreurs 429, 503, délai dépassé), la question lui est reposée. Comme chaque modèle dispose de son propre quota, le secours prend aussi le relais quand le quota du principal est épuisé.
 
 ### 🧪 Évaluation
 
 `python -m nfl_bot.evaluation` pose 12 questions de référence (classements, bilans, confrontations, Super Bowl, matchs à Londres, question ambiguë, question hors sujet, question de culture générale) et produit un rapport horodaté dans `evaluation/`. Chaque réponse est vérifiée par mots-clés attendus et interdits, et le temps de réponse est mesuré (LLM, SQL, pauses). Un autre modèle peut être évalué en passant son nom : `python -m nfl_bot.evaluation gemini-3.1-flash-lite`.
 
-Dernier résultat (`gemini-3.5-flash-lite`) : 12 réponses justes sur 12, temps médian de 5,3 s.
+Les résultats détaillés de chaque évaluation (réponses, requêtes SQL, temps) sont dans le dossier `evaluation/`.
 
 L'évaluation a guidé les améliorations successives du prompt et du code : réponse de mémoire sans consulter la base, nom de stade deviné, playoffs additionnés à la saison régulière, réponse à une question hors sujet, boucle de requêtes sans fin, prochain match calculé sur des données en retard.
 
 ### ⚠️ Limites
 
 - **Fiabilité** : un LLM peut écrire une requête fausse mais plausible, ou mal interpréter une question. Les requêtes sont affichées pour permettre la vérification, mais aucune garantie n'est possible.
-- **Variabilité** : même avec une température à 0, deux exécutions de la même question ne donnent pas toujours le même résultat. Une évaluation sur 12 questions reste une indication.
+- **Variabilité** : même avec une température à 0 (le réglage qui réduit au minimum le hasard dans les réponses du LLM), deux exécutions de la même question ne donnent pas toujours le même résultat. Une évaluation sur 12 questions reste une indication.
 - **Vérification par mots-clés** : elle contrôle ce qui est dit, pas ce qui est ajouté ; les rapports sont relus à la main.
 - **Écarts au prompt** : le modèle ne suit pas toujours toutes les règles (par exemple, détails de playoffs non demandés ou noms de colonnes dans la réponse).
 - **Offre gratuite** : quotas quotidiens, erreurs 429 et 503, temps de réponse irréguliers (de 2 à plus de 50 secondes). Les données envoyées peuvent être utilisées par le fournisseur pour améliorer ses modèles : ne jamais y saisir d'information personnelle.
@@ -222,7 +218,7 @@ L'évaluation a guidé les améliorations successives du prompt et du code : ré
 - Statistiques sur les matchs joués : les matchs à venir sont conservés dans `games` (pour le calendrier de l'assistant), mais exclus de `team_stats`.
 - Saisons à partir de 2010 : avant 2002, la NFL ne comptait que 31 équipes.
 - Franchises regroupées sous leur code actuel : STL → LAR, SD → LAC, OAK → LV. Harmonisation entre sources : LA → LAR, AZ → ARI, JAC → JAX.
-- Matchs nuls comptés à part (colonne `Ties`) : 14 sur la période.
+- Matchs nuls comptés à part (colonne `Ties`) : 13 entre 2010 et 2025.
 - Heures des matchs converties de New York vers Paris dans le pipeline : l'écart varie entre 5 et 6 heures selon les changements d'heure, et la date peut changer.
 
 ## 🔍 Particularités des données

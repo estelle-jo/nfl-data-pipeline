@@ -1,3 +1,4 @@
+import re
 import statistics
 import sys
 import time
@@ -79,16 +80,27 @@ QUESTIONS = [
         "attendu": "Explication générale, signalée comme non issue des données",
         "mots_cles": ["connaissances générales"],
     },
+    {
+        "question": "Combien de matchs nuls y a-t-il eu depuis 2010 ?",
+        "attendu": "14 matchs (dont 1 en 2026), sans détail compté en double",
+        "mots_cles": ["14"],
+        "mots_interdits": ["28 matchs nuls", "4 matchs nuls"],
+    },
 ]
 
 
+def contains(reponse, mot):
+    # Recherche du mot entier : "4 matchs nuls" n'est pas trouvé dans "14 matchs nuls", ni "6" dans "2026"
+    return re.search(rf"\b{re.escape(mot)}\b", reponse, flags=re.IGNORECASE) is not None
+
+
 def check_answer(reponse, mots_cles, mots_interdits):
-    presents = [mot for mot in mots_interdits if mot.lower() in reponse.lower()]
+    presents = [mot for mot in mots_interdits if contains(reponse, mot)]
     if presents:
         return f"échec (contient : {', '.join(presents)})"
     if not mots_cles:
         return "à vérifier"
-    manquants = [mot for mot in mots_cles if mot.lower() not in reponse.lower()]
+    manquants = [mot for mot in mots_cles if not contains(reponse, mot)]
     if manquants:
         return f"échec (manque : {', '.join(manquants)})"
     return "réussi"

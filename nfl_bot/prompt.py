@@ -16,6 +16,7 @@ SCHEMA = """
 
 ### team_games : un match par équipe (chaque match apparaît deux fois, une fois pour chaque équipe)
 À privilégier pour toute question sur les matchs d'une équipe.
+Pour compter des matchs, et non des résultats d'équipes, utilise games ou compte les GameId distincts.
 - Mêmes colonnes que games pour GameId, Season, GameType, Week, GameDate, GameTime, GameDateParis, GameTimeParis, Stadium, IsNeutralSite, IsPlayed
 - Team (texte) : l'équipe concernée par la ligne
 - Opponent (texte) : son adversaire
@@ -23,7 +24,7 @@ SCHEMA = """
 - PointsFor, PointsAgainst (entier) : points marqués et encaissés par Team. Vides pour les matchs à venir.
 
 ### team_stats : bilan d'une équipe sur une saison régulière (une ligne par équipe et par saison)
-Ne contient que la saison régulière et les matchs déjà joués.
+Ne contient que la saison régulière et les matchs déjà joués. Attention : chaque match y est compté pour les deux équipes. Pour compter des matchs (nombre de matchs nuls, de matchs joués...), utilise games ou divise par 2.
 - Season (entier), Team (texte)
 - Games, Wins, Losses, Ties (entiers) : matchs joués, victoires, défaites, nuls
 - PointsFor, PointsAgainst, PointDifferential (entiers) : points marqués, encaissés, différence
