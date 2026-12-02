@@ -1,6 +1,6 @@
 # 🏈 NFL Data Pipeline
 
-[![CI](https://github.com/christal04/nfl-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/christal04/nfl-data-pipeline/actions/workflows/ci.yml)
+[![CI](https://github.com/estelle-jo/nfl-data-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/estelle-jo/nfl-data-pipeline/actions/workflows/ci.yml)
 
 Pipeline de données sur les matchs de la NFL (2010-2026) : extraction automatique, nettoyage, modélisation et agrégation des statistiques par équipe, orchestration avec Airflow, dashboard Power BI, et assistant conversationnel qui répond aux questions en interrogeant les données (text-to-SQL).
 
@@ -69,7 +69,7 @@ nfl-data-pipeline/
 Prérequis : Python 3.10 ou plus récent, une connexion internet, et [Docker Desktop](https://www.docker.com/products/docker-desktop/) pour l'orchestration.
 
 ```
-git clone https://github.com/christal04/nfl-data-pipeline.git
+git clone https://github.com/estelle-jo/nfl-data-pipeline.git
 cd nfl-data-pipeline
 python -m venv .venv
 .venv\Scripts\Activate.ps1        # Windows
