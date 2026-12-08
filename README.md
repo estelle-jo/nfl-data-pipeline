@@ -256,3 +256,4 @@ Données :
 Industrialisation :
 - Airflow avec des services séparés et PostgreSQL.
 - Un paramètre Power BI pour le chemin des données, afin d'éviter de le modifier à l'installation.
+- Livraison continue : copier le code dans les images Docker, vérifier leur construction dans la CI, puis les publier sur GitHub Container Registry après chaque CI réussie sur `main`.
